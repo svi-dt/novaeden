@@ -9,29 +9,119 @@
 <link rel="icon" type="image/svg+xml" href="nova-eden-mark.svg">
 <meta property="og:title" content="Nova Eden">
 <meta property="og:image" content="https://novaeden.ca/nova-eden-mark.png">
+<script>
+  // Pick the starting theme before the page paints: light from 6 am to 6 pm local time, dark otherwise.
+  (function () {
+    var h = new Date().getHours();
+    document.documentElement.dataset.theme = (h >= 6 && h < 18) ? 'light' : 'dark';
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  html, body { height: 100%; margin: 0; }
+  :root {
+    --bg: #FBF8F1;
+    --ink: #22302C;
+    --muted: #5E6B66;
+    --track: #E9E1CF;
+    --knob: #FFFFFF;
+    --icon-on: #E08A14;
+    --icon-off: #A79F8C;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0C171B;
+    --ink: #DCF0FA;     /* pale azure wordmark */
+    --muted: #9FB8C4;
+    --track: #1F3138;
+    --knob: #DCF0FA;
+    --icon-on: #DCF0FA;
+    --icon-off: #5C7480;
+  }
+  html, body { margin: 0; }
+  html { height: 100%; }
   body {
-    background: #FBF8F1;
-    color: #22302C;
+    background: var(--bg);
+    color: var(--ink);
     font-family: Outfit, system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100%;
     display: grid;
-    place-items: center;
-    padding: 24px;
+    /* equal rows above and below keep the logo + name in the middle of the page;
+       the clock sits centred in the top row, halfway between the page top and the logo */
+    grid-template-rows: 1fr auto 1fr;
+    justify-items: center;
+    padding: 0 24px;   /* no top/bottom padding, so "halfway" is measured from the very top of the page */
     box-sizing: border-box;
+    transition: background-color .35s ease, color .35s ease;
   }
   main {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: "logo name";
+    grid-row: 2;
+    align-items: center;
+    column-gap: clamp(20px, 4vw, 56px);
+    row-gap: clamp(14px, 2.2vw, 24px);
+  }
+  .spacer { grid-row: 3; }
+
+  /* time + toggle, centred on the page above the lockup */
+  .bar {
+    grid-row: 1;
+    align-self: center;
+    margin: 16px 0;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: clamp(20px, 4vw, 56px);
-    flex-wrap: wrap;
+    gap: 14px;
   }
-  img { width: clamp(180px, 30vw, 380px); height: auto; display: block; }
+  time {
+    font-weight: 400;
+    font-size: clamp(18px, 1.7vw, 24px);
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    transition: color .35s ease;
+  }
+  .toggle {
+    position: relative;
+    width: 58px; height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--track);
+    cursor: pointer;
+    transition: background-color .35s ease;
+  }
+  .toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .toggle svg {
+    position: absolute; top: 7px;
+    width: 16px; height: 16px;
+    z-index: 1;
+    transition: color .35s ease;
+  }
+  .toggle .sun  { left: 7px;  color: var(--icon-on); }
+  .toggle .moon { right: 7px; color: var(--icon-off); }
+  :root[data-theme="dark"] .toggle .sun  { color: var(--icon-off); }
+  :root[data-theme="dark"] .toggle .moon { color: var(--bg); }
+  .toggle .knob {
+    position: absolute; top: 3px; left: 3px;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--knob);
+    box-shadow: 0 1px 3px rgba(0,0,0,.25);
+    transition: transform .3s ease, background-color .35s ease;
+  }
+  :root[data-theme="light"] .toggle .sun { color: var(--icon-on); }
+  :root[data-theme="dark"] .toggle .knob { transform: translateX(28px); }
+
+  .logo { grid-area: logo; width: clamp(180px, 30vw, 380px); aspect-ratio: 1; position: relative; }
+  .logo img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .35s ease; }
+  .logo .dark { opacity: 0; }
+  :root[data-theme="dark"] .logo .light { opacity: 0; }
+  :root[data-theme="dark"] .logo .dark { opacity: 1; }
+
   h1 {
+    grid-area: name;
     margin: 0;
     font-weight: 600;
     font-size: clamp(40px, 6.4vw, 92px);
@@ -41,15 +131,64 @@
     white-space: nowrap;
   }
   @media (max-width: 640px) {
-    main { flex-direction: column; text-align: center; }
-    img { width: min(66vw, 320px); }
+    main { grid-template-columns: auto; grid-template-areas: "logo" "name"; text-align: center; }
+    .logo { width: min(66vw, 320px); justify-self: center; }
   }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
+<div class="bar">
+    <time id="clock"></time>
+    <button class="toggle" id="theme" type="button" role="switch" aria-label="Dark mode">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/>
+        <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>
+      </svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/>
+      </svg>
+      <span class="knob"></span>
+    </button>
+</div>
 <main>
-  <img src="nova-eden-mark.svg" alt="Nova Eden logo: a compass edge with N and E, a sun, and branches growing in a circle">
+  <div class="logo">
+    <img class="light" src="nova-eden-mark.svg" alt="Nova Eden logo: a compass edge with N and E, a sun, and branches growing in a circle">
+    <img class="dark" src="nova-eden-mark-dark.svg" alt="" aria-hidden="true">
+  </div>
   <h1>NOVA EDEN</h1>
 </main>
+<div class="spacer" aria-hidden="true"></div>
+<script>
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('theme');
+    var clock = document.getElementById('clock');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    var manual = false;   // once the visitor flips the switch, the clock stops choosing
+
+    function byClock() { var h = new Date().getHours(); return (h >= 6 && h < 18) ? 'light' : 'dark'; }
+    function apply(theme) {
+      root.dataset.theme = theme;
+      btn.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
+      meta.setAttribute('content', theme === 'dark' ? '#0C171B' : '#FBF8F1');
+    }
+    function tick() {
+      var now = new Date();
+      var h = now.getHours(), m = now.getMinutes();
+      clock.textContent = ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' a.m.' : ' p.m.');
+      clock.dateTime = now.toISOString();
+      if (!manual && root.dataset.theme !== byClock()) apply(byClock());   // follow 6 am / 6 pm while open
+      setTimeout(tick, 1000 - now.getMilliseconds());
+    }
+
+    btn.addEventListener('click', function () {
+      manual = true;
+      apply(root.dataset.theme === 'dark' ? 'light' : 'dark');
+    });
+    apply(root.dataset.theme || byClock());
+    tick();
+  })();
+</script>
 </body>
 </html>
