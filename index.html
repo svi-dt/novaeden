@@ -13,11 +13,8 @@
   // The site keeps its own time zone: UTC-6 all year (no daylight saving), whatever the visitor's device is set to.
   // Shifting "now" back 6 hours and reading the UTC fields gives the UTC-6 wall clock.
   window.novaEdenNow = function () { var t = new Date(Date.now() - 6 * 3600 * 1000); return { h: t.getUTCHours(), m: t.getUTCMinutes() }; };
-  // Pick the starting theme before the page paints: light from 6 am to 6 pm (UTC-6), dark otherwise.
-  (function () {
-    var h = window.novaEdenNow().h;
-    document.documentElement.dataset.theme = (h >= 6 && h < 18) ? 'light' : 'dark';
-  })();
+  // The page always opens in light mode; the visitor can switch to dark with the toggle.
+  document.documentElement.dataset.theme = 'light';
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -168,9 +165,7 @@
     var btn = document.getElementById('theme');
     var clock = document.getElementById('clock');
     var meta = document.querySelector('meta[name="theme-color"]');
-    var manual = false;   // once the visitor flips the switch, the clock stops choosing
 
-    function byClock() { var h = window.novaEdenNow().h; return (h >= 6 && h < 18) ? 'light' : 'dark'; }
     function apply(theme) {
       root.dataset.theme = theme;
       btn.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
@@ -181,15 +176,13 @@
       var t = window.novaEdenNow(), h = t.h, m = t.m;
       clock.textContent = ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' a.m.' : ' p.m.');
       clock.dateTime = now.toISOString();
-      if (!manual && root.dataset.theme !== byClock()) apply(byClock());   // follow 6 am / 6 pm while open
       setTimeout(tick, 1000 - now.getMilliseconds());
     }
 
     btn.addEventListener('click', function () {
-      manual = true;
       apply(root.dataset.theme === 'dark' ? 'light' : 'dark');
     });
-    apply(root.dataset.theme || byClock());
+    apply('light');
     tick();
   })();
 </script>
